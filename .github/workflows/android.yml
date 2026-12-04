@@ -49,6 +49,15 @@ jobs:
           unzip -o "$ZIP_FILE" -d buildsrc
 
       
+      - name: Fix PendingIntent import
+        run: |
+          JAVA_FILE=$(find buildsrc -type f -name TimerAlarmService.java -print -quit)
+          if [ -z "$JAVA_FILE" ]; then
+            echo "TimerAlarmService.java not found"
+            exit 1
+          fi
+          grep -q '^import android.app.PendingIntent;' "$JAVA_FILE" || sed -i '/^package .*;/a import android.app.PendingIntent;' "$JAVA_FILE"
+
       - name: Build APK
         run: |
           APP_GRADLE=$(find buildsrc -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) -print -quit)
