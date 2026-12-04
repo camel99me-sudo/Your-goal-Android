@@ -48,14 +48,34 @@ jobs:
           mkdir -p buildsrc
           unzip -o "$ZIP_FILE" -d buildsrc
 
+      
       - name: Build APK
         run: |
-          cd buildsrc/yourgoal_android_project
-          gradle assembleDebug
+          APP_GRADLE=$(find buildsrc -type f \( -path '*/app/build.gradle' -o -path '*/app/build.gradle.kts' \) -print -quit)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "Android app module not found"
+            find buildsrc -maxdepth 5 -type f
+            exit 1
+          fi
+          PROJECT_DIR="${APP_GRADLE%/app/*}"
+          cd "$PROJECT_DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+          APK=$(find "$PROJECT_DIR" -type f -path '*/outputs/apk/debug/*.apk' -print -quit)
+          if [ -z "$APK" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+          echo "APK_PATH=$GITHUB_WORKSPACE/$APK" >> "$GITHUB_ENV"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Yourgoal-APK
-          path: buildsrc/yourgoal_android_project/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.APK_PATH }}
+ 
  
