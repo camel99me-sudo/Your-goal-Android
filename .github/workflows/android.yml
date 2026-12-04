@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'Yourgoal_Android_Source.zip'
+      - '**.zip'
       - '.github/workflows/android.yml'
 
 jobs:
@@ -24,22 +24,19 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
-          packages: ''
 
       - name: Install Android packages
         run: |
           yes | sdkmanager --licenses
-          yes | sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
-      -       - name: Extract project
+      - name: Extract project
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
@@ -48,8 +45,8 @@ jobs:
             exit 1
           fi
           echo "Using: $ZIP_FILE"
+          mkdir -p buildsrc
           unzip -o "$ZIP_FILE" -d buildsrc
-        
 
       - name: Build APK
         run: |
@@ -61,3 +58,4 @@ jobs:
         with:
           name: Yourgoal-APK
           path: buildsrc/yourgoal_android_project/app/build/outputs/apk/debug/app-debug.apk
+ 
